@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="لندن">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#0b1f4d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<title>رحلة لندن</title>
+<link rel="stylesheet" href="app.css?e9644df917">
+</head>
+<body>
+<div id="lock">
+  <div class="sky"><i></i><i></i><i></i></div>
+  <img src="icon.png" alt="" width="96" height="96">
+  <h1>رحلة لندن</h1>
+  <form id="unlock" autocomplete="off">
+    <label for="code">اكتبوا رمز العائلة</label>
+    <input id="code" type="text" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="أربع كلمات ورقم">
+    <button type="submit">افتحوا</button>
+  </form>
+  <p id="msg" role="status" aria-live="polite"></p>
+  <a class="sos999" href="tel:999">طوارئ في بريطانيا: 999</a>
+  <div id="install" hidden>
+    <b>أول مرة؟ ثبتوه على الشاشة الرئيسية</b>
+    <ol><li>من سفاري اضغطوا زر المشاركة (مربع فيه سهم)</li><li>اختاروا «إضافة إلى الشاشة الرئيسية»</li><li>افتحوه من الأيقونة واكتبوا الرمز</li></ol>
+  </div>
+</div>
+<div id="app" hidden>
+  <main id="view"></main>
+  <nav id="nav" aria-label="التنقل"></nav>
+</div>
+<div id="layer"></div>
+<script src="app.js?e9644df917"></script>
+</body>
+</html>
