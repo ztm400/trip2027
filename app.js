@@ -1,6 +1,6 @@
 'use strict';
 if(top!==self){document.documentElement.textContent='';throw new Error('framed')}
-const SALT='5d05c52cbc411066028bf299564eca17',ITER=1000000,VER='e9644df917';
+const SALT='5d05c52cbc411066028bf299564eca17',ITER=1000000,VER='56f2964ef8';
 const $=(q,r=document)=>r.querySelector(q),$$=(q,r=document)=>[...r.querySelectorAll(q)];
 const h=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -172,7 +172,7 @@ function vTickets(){const mode=S.tmode||'person';
  if(mode==='person'){html+=`<div class="people">${D.people.map((n,i)=>`<section class="person"><button type="button" class="ph1" data-p="${i}"><em>${n[0]}</em><span><b>${n}</b><small>${i===D.child?'تذاكرها على جوالكم':'كل تذاكر الرحلة'}</small></span></button><div>${D.tickets.filter(t=>t.per).map(t=>`<button type="button" data-one="${t.k}:${i}"><small>${t.day}</small>${esc(t.name)}</button>`).join('')}</div></section>`).join('')}</div><h3 class="sec">حجوزات مشتركة</h3>`}
  const list=D.tickets.filter(t=>mode==='event'||!t.per).sort((a,b)=>a.day-b.day);
  html+=list.map(t=>`<article class="stub ${S['used:'+t.k]?'used':''}"><button type="button" class="open" data-t="${t.k}"><time><b>${t.day}</b><small>${D.month}</small></time><span><b>${esc(t.name)}</b><small>${t.time?esc(t.time)+' · ':''}${t.per?'5 تذاكر':'مستند'}${t.note?' · '+esc(t.note):''}</small></span></button><div class="stubf">${t.order?`<button type="button" class="copy" data-c="${esc(t.order)}">رقم الطلب <bdi dir="ltr">${esc(t.order)}</bdi></button>`:'<span></span>'}<button type="button" data-used="${t.k}">${S['used:'+t.k]?'رجعوها':'استخدمناها'}</button></div></article>`).join('');
- html+=`<h3 class="sec">أضيفوا ملفاتكم</h3><p class="hint2">تأشيرة ETA، الجوازات، تذاكر طيران الباقين. تنحفظ في هذا الجوال فقط.</p><div id="mine" class="mine"></div><label class="ghost">أضيفوا صورة<input id="addf" type="file" accept="image/*" multiple hidden></label></div>`;
+ html+=`<h3 class="sec">أضيفوا ملفاتكم</h3><p class="hint2">تأشيرة ETA، الجوازات. تنحفظ في هذا الجوال فقط.</p><div id="mine" class="mine"></div><label class="ghost">أضيفوا صورة<input id="addf" type="file" accept="image/*" multiple hidden></label></div>`;
  V().innerHTML=html;hydrate(V());wireT(V());
  $$('[data-m]').forEach(b=>b.onclick=()=>{S.tmode=b.dataset.m;save();route()});
  $$('[data-p]').forEach(b=>b.onclick=()=>openPerson(+b.dataset.p));
