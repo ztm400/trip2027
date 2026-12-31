@@ -944,3 +944,4 @@ button.copy{min-height:38px;padding-inline:4px}a.gm{min-height:40px}.near a,.f a
 .wxt{margin-top:8px;font-weight:800;font-size:.85rem}.wxm{font-size:.68rem;color:var(--mut);margin-top:2px}
 .wxchip{display:inline-flex;gap:3px;align-items:center;vertical-align:middle;margin-inline-start:6px}
 .say.playing{background:linear-gradient(to left,var(--blue) var(--p,0%),var(--navy) var(--p,0%))}
+.wxup{font-weight:800;color:var(--ink);text-decoration:underline;padding:6px 8px;min-height:32px}
