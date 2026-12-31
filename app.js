@@ -6,7 +6,7 @@
 
 ;'use strict';
 if(top!==self){document.documentElement.textContent='';throw new Error('framed')}
-const SALT='5d05c52cbc411066028bf299564eca17',ITER=1000000,VER='7d58083b50';
+const SALT='5d05c52cbc411066028bf299564eca17',ITER=1000000,VER='e0c96bf695';
 const $=(q,r=document)=>r.querySelector(q),$$=(q,r=document)=>[...r.querySelectorAll(q)];
 const h=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -81,8 +81,41 @@ function hydrate(root){$$('img[data-i]',root).forEach(im=>{im.src=URLS[+im.datas
 function toast(t){const d=h('div','toast');d.textContent=t;d.setAttribute('role','status');document.body.appendChild(d);setTimeout(()=>d.remove(),2400)}
 function buzz(){try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
 function copy(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('انتسخ'),()=>toast(t))}
-function speak(b){const SS=window.speechSynthesis,sp=b.querySelector('span')||b;if(!SS)return toast('الصوت ما يشتغل هنا');
- if(SS.speaking){SS.cancel();sp.textContent='اسمعوها';return}const u=new SpeechSynthesisUtterance(b.dataset.say);u.lang='ar-SA';u.rate=.95;const v=SS.getVoices().find(v=>v.lang.startsWith('ar'));if(v)u.voice=v;u.onend=u.onerror=()=>sp.textContent='اسمعوها';sp.textContent='وقفوا الصوت';SS.speak(u)}
+/* ---------- guide narration (recorded neural voice, device voice only as fallback) ---------- */
+let AU=null,AUB=null;
+function sayLabel(b,t){(b.querySelector('span')||b).textContent=t}
+function stopSay(){if(AU){AU.pause();AU=null}if(AUB){sayLabel(AUB,'اسمعوها');AUB.style.cssText='';AUB.classList.toggle('playing',false);AUB=null}window.speechSynthesis&&speechSynthesis.cancel()}
+function speak(b){const same=AUB===b;stopSay();if(same)return;AUB=b;b.classList.add('playing');sayLabel(b,'وقفوا الصوت');
+ if(b.dataset.a!=null&&URLS[+b.dataset.a]){AU=new Audio(URLS[+b.dataset.a]);AU.ontimeupdate=()=>{if(AU&&AU.duration)b.style.setProperty('--p',(100*AU.currentTime/AU.duration)+'%')};AU.onended=stopSay;AU.play().catch(()=>{stopSay();toast('ما قدرنا نشغل الصوت')});return}
+ const SS=window.speechSynthesis;if(!SS){stopSay();return toast('الصوت ما يشتغل هنا')}
+ const u=new SpeechSynthesisUtterance(b.dataset.say);u.lang='ar-SA';u.rate=.95;const v=SS.getVoices().find(v=>v.lang.startsWith('ar'));if(v)u.voice=v;u.onend=u.onerror=()=>{if(AUB===b)stopSay()};SS.speak(u)}
+
+/* ---------- live weather (Open-Meteo, hotel coordinates, cached for offline) ---------- */
+const WXURL='https://api.open-meteo.com/v1/forecast?latitude=51.5146&longitude=-0.1592&current=temperature_2m,apparent_temperature,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunset&hourly=temperature_2m,precipitation_probability&timezone=Europe%2FLondon&forecast_days=16';
+let WX=null,wxBusy=false,wxFail=0;try{WX=JSON.parse(localStorage.getItem('ldnwx')||'null')}catch(e){}
+const wxDate=n=>`${D.start[0]}-${String(D.start[1]).padStart(2,'0')}-${String(n).padStart(2,'0')}`;
+const wxKind=c=>c===0?['صحو','sun']:c<=2?['غيوم خفيفة','part']:c===3?['غايم','cloud']:c<=48?['ضباب','fog']:c<=57?['رذاذ','rain']:c<=67?['مطر','rain']:c<=77?['ثلج','snow']:c<=82?['زخات مطر','rain']:c<=86?['ثلج','snow']:['رعد ومطر','storm'];
+function wxIcon(k,n=44){const sun='<circle cx="24" cy="22" r="10" fill="#ffc93c"/><path d="M24 4v6M24 34v6M6 22h6M36 22h6M11 9l5 5M32 30l5 5M37 9l-5 5M16 30l-5 5" stroke="#ffc93c" stroke-width="3" stroke-linecap="round"/>';
+ const cloud='<path d="M16 38a9 9 0 01-1-18 12 12 0 0123-2 10 10 0 01-1 20z" fill="#cfdcff" stroke="#1d5bff" stroke-width="2.5" stroke-linejoin="round"/>';
+ const drops='<path d="M18 41l-2 6M26 41l-2 6M34 41l-2 6" stroke="#1d5bff" stroke-width="3" stroke-linecap="round"/>';
+ const g={sun,part:'<g transform="translate(6 -4) scale(.85)">'+sun+'</g>'+cloud,cloud,fog:cloud+'<path d="M10 43h28M14 47h22" stroke="#1d5bff" stroke-width="2.5" stroke-linecap="round"/>',rain:cloud+drops,snow:cloud+'<g fill="#1d5bff"><circle cx="18" cy="44" r="2.4"/><circle cx="27" cy="46" r="2.4"/><circle cx="35" cy="43" r="2.4"/></g>',storm:cloud+'<path d="M27 36l-7 8h6l-3 6 10-10h-6l3-4z" fill="#ffc93c"/>'};
+ return `<svg viewBox="0 0 48 50" width="${n}" height="${n}" aria-hidden="true">${g[k]}</svg>`}
+function wxDay(n){if(!WX)return null;const x=WX.d.daily,i=x.time.indexOf(wxDate(n));if(i<0||x.temperature_2m_max[i]==null)return null;
+ return{hi:Math.round(x.temperature_2m_max[i]),lo:Math.round(x.temperature_2m_min[i]),rain:Number(x.precipitation_probability_max[i])||0,code:x.weather_code[i],set:String(x.sunset[i]||'').slice(11).replace(/[^0-9:]/g,'')}}
+const wxTip=w=>[w.rain>=50?'خذوا مظلة وجزمة ما يدخلها الماي':'',w.lo<=2?'برد قوي، قفازات وقبعة':w.hi<=10?'البسوا طبقات وجاكيت ثقيل':'جاكيت خفيف يكفي'].filter(Boolean).join('. ');
+const wxAge=()=>{const m=Math.round((Date.now()-WX.at)/6e4);return m<2?'محدث الحين':m<60?'آخر تحديث قبل '+m+' دقيقة':m<2880?'آخر تحديث قبل '+Math.round(m/60)+' ساعة':'آخر تحديث قبل '+Math.round(m/1440)+' يوم'};
+function wxInner(d){const w=wxDay(d.n),t=now();
+ if(!w)return `<div class="wxh">${wxIcon('part')}<div><b>الطقس</b><small>${wxFail?'ما وصلنا الطقس، يبي نت':WX?'توقع هذا اليوم يطلع قبله بحوالي أسبوعين':'لحظة، نجيب الطقس'}</small></div></div>${d.weather?`<p class="wxt">المعتاد: <bdi>${esc(d.weather)}</bdi></p>`:''}`;
+ const today=inTrip(t)&&t.day===d.n,c=today&&Date.now()-WX.at<36e5&&WX.d.current,[txt,k]=wxKind(c?c.weather_code:w.code),h=WX.d.hourly,date=wxDate(d.n);
+ const hours=[9,12,15,18,21].map(x=>{const i=h.time.indexOf(date+'T'+String(x).padStart(2,'0')+':00');return i<0||h.temperature_2m[i]==null?'':`<li><small>${x<12?x+' ص':x===12?'12 م':(x-12)+' م'}</small><b><bdi>${Math.round(h.temperature_2m[i])}°</bdi></b><em>${Number(h.precipitation_probability[i])||0}%</em></li>`}).join('');
+ return `<div class="wxh">${wxIcon(k)}<div><b>${txt}${c?` <bdi>${Math.round(c.temperature_2m)}°</bdi>`:''}</b><small>${c?`إحساسها <bdi>${Math.round(c.apparent_temperature)}°</bdi> · `:''}العظمى <bdi>${w.hi}°</bdi> · الصغرى <bdi>${w.lo}°</bdi></small></div></div>
+ <ul class="wxr">${hours}</ul><p class="wxt">${wxTip(w)}. المطر <bdi>${w.rain??0}%</bdi>، الغروب <bdi>${w.set}</bdi>.</p><p class="wxm">${wxAge()} · <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a></p>`}
+const wxBox=d=>`<section class="wxc" data-wx="${d.n}" aria-label="الطقس">${wxInner(d)}</section>`;
+const wxChip=n=>{const w=wxDay(n);return w?`<span class="wxchip">${wxIcon(wxKind(w.code)[1],18)}<bdi>${w.hi}° / ${w.lo}°</bdi></span>`:''};
+function paintWx(){$$('[data-wx]').forEach(e=>e.innerHTML=wxInner(day(e.dataset.wx)))}
+function loadWx(){if(wxBusy||(WX&&Date.now()-WX.at<18e5)||Date.now()-wxFail<6e4)return;wxBusy=true;
+ fetch(WXURL,{referrerPolicy:'no-referrer'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{if(!j.daily||!j.hourly)throw 0;const first=!WX;WX={at:Date.now(),d:j};wxFail=0;try{localStorage.setItem('ldnwx',JSON.stringify(WX))}catch(e){}paintWx();if(first&&location.hash.startsWith('#/days'))route(true)}).catch(()=>{wxFail=Date.now();paintWx()}).finally(()=>wxBusy=false)}
+
 function confetti(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const box=h('div','confetti');for(let i=0;i<70;i++){const p=h('i');p.style.cssText=`left:${Math.random()*100}%;background:${['#ffc93c','#1d5bff','#d7262e','#0E8C72','#fff'][i%5]};animation-delay:${Math.random()*.5}s;animation-duration:${1.6+Math.random()}s;transform:rotate(${Math.random()*360}deg)`;box.appendChild(p)}document.body.appendChild(box);setTimeout(()=>box.remove(),3200)}
 
 /* ---------- full screen layer ---------- */
@@ -139,7 +172,7 @@ function vDay(n,tab,home){const d=day(n),t=now();tab=tab||'plan';
  html+=`<div class="daynav">${D.days.map(x=>`<a href="#/day/${x.n}" class="${x.n===d.n?'on':''}" aria-label="${esc(x.date)}"><b>${x.n}</b><small>${x.date.split(' ')[0]}</small></a>`).join('')}</div><div class="body">`;
  html+=`<div class="tabs" role="tablist">${[['plan','خطتنا'],['go','كيف نروح'],['guide','المرشد']].map(([k,l])=>`<a role="tab" aria-selected="${tab===k}" class="${tab===k?'on':''}" href="#/day/${d.n}/${k}">${l}</a>`).join('')}</div>`;
  if(tab==='plan'){const tb=todayTicketButtons(d);
-  html+=nextCard(d)+prayerStrip(d)+(d.weather?`<p class="wx">${esc(d.weather)}</p>`:'')+(tb?`<div class="tix-row">${tb}</div>`:'')+d.kind+progress(d)+timeline(d)+d.check+d.near+d.extra+`<button type="button" class="ghost" id="share">انسخوا برنامج اليوم</button>`}
+  html+=nextCard(d)+wxBox(d)+prayerStrip(d)+(tb?`<div class="tix-row">${tb}</div>`:'')+d.kind+progress(d)+timeline(d)+d.check+d.near+d.extra+`<button type="button" class="ghost" id="share">انسخوا برنامج اليوم</button>`}
  else if(tab==='go'){html+=d.watch+`<p class="hint2">${d.trips.length} مشاوير بالترتيب. اضغطوا على أي مشوار.</p>`+d.trips.map(trip).join('')+`<a class="ghost" href="#/howto">أول مرة؟ كيف المترو والباص والدفع</a>`}
  else{html+=(d.theme?`<p class="wx">${esc(d.theme)}</p>`:'')+`<div class="plist">${d.places.map(p=>`<a href="#/place/${p.id}">${p.img!=null?`<img alt="" loading="lazy" src="${URLS[p.img]}">`:'<span class="ph0"></span>'}<div><small>${esc(p.time)}</small><b>${esc(p.title)}</b><i dir="ltr">${esc(p.en)}</i></div></a>`).join('')}</div>`+d.wear+d.events}
  html+='</div>';V().innerHTML=html;hydrate(V());wireT(V());wireDone(V(),d);
@@ -164,7 +197,7 @@ function vStop(id,tab){const[d,s]=findStop(id);if(!s)return go('#/');
 function vPlace(id){const d=D.days.find(d=>d.places.some(p=>p.id===id));if(!d)return go('#/');const s=d.stops.find(s=>s.places.includes(id)),p=d.places.find(p=>p.id===id);
  V().innerHTML=heroBox(p.img!=null?p.img:d.hero,p.time+' · '+d.date,p.title,'sm','#/day/'+d.n+'/guide')+`<div class="body">${placeBlock(p)}<a class="btn blue wide" href="#/stop/${s.id}/go">كيف نروح؟</a></div>`;hydrate(V())}
 
-function vDays(){const t=now();V().innerHTML=`<header class="top"><h1>الرحلة كلها</h1><p>${D.range}</p></header><div class="body"><a class="searchbar" href="#/search">${ic('search',20)} ابحثوا عن مكان أو مطعم</a><div class="days">${D.days.map(d=>{const n=d.stops.filter(s=>S['done:'+s.id]).length;return `<a href="#/day/${d.n}" class="${inTrip(t)&&t.day===d.n?'today':''}"><img alt="" loading="lazy" src="${URLS[d.hero]}"><div><small>${esc(d.date)}</small><b>${esc(d.title)}</b><span class="mini"><i style="width:${100*n/d.stops.length}%"></i></span></div></a>`}).join('')}</div></div>`}
+function vDays(){const t=now();V().innerHTML=`<header class="top"><h1>الرحلة كلها</h1><p>${D.range}</p></header><div class="body"><a class="searchbar" href="#/search">${ic('search',20)} ابحثوا عن مكان أو مطعم</a><div class="days">${D.days.map(d=>{const n=d.stops.filter(s=>S['done:'+s.id]).length;return `<a href="#/day/${d.n}" class="${inTrip(t)&&t.day===d.n?'today':''}"><img alt="" loading="lazy" src="${URLS[d.hero]}"><div><small>${esc(d.date)} ${wxChip(d.n)}</small><b>${esc(d.title)}</b><span class="mini"><i style="width:${100*n/d.stops.length}%"></i></span></div></a>`}).join('')}</div></div>`}
 
 function vSearch(){V().innerHTML=`<header class="top"><a class="back" href="#/days" aria-label="رجوع">${ic('back')}</a><h1>البحث</h1></header><div class="body"><input class="field" id="q" type="search" placeholder="مثال: قهوة، هارودز، Padella" aria-label="بحث"><div id="res" class="res"></div></div>`;
  const strip=s=>{const e=h('div',null,s);$$('svg',e).forEach(x=>x.remove());return e.textContent};
@@ -248,7 +281,7 @@ async function offlineState(){try{for(const k of await caches.keys()){if(k==='lo
 /* ---------- router ---------- */
 const NAV=[['#/','home','اليوم'],['#/days','cal','الأيام'],['#/near','pin','قريب مني'],['#/tickets','ticket','التذاكر'],['#/more','more','المزيد']];
 const go=x=>{location.hash===x?route():location.hash=x};
-function route(keep){const p=(location.hash.slice(2)||'').split('/');const[a,b,c]=p;const t=now();mapStop();
+function route(keep){const p=(location.hash.slice(2)||'').split('/');const[a,b,c]=p;const t=now();mapStop();stopSay();loadWx();
  switch(a){case'':vDay(inTrip(t)?t.day:8,b,true);break;case'day':vDay(+b||8,c);break;case'days':vDays();break;case'stop':vStop(b,c);break;case'place':vPlace(b);break;case'search':vSearch();break;
  case'tickets':vTickets();break;case'near':vNear();break;case'map':vMap();break;case'sos':vSos();break;case'more':vMore();break;case'todo':vTodo();break;case'money':vMoney();break;case'stamps':vStamps();break;case'family':vFamily();break;case'settings':vSettings();break;
  case'howto':page('أساسيات المواصلات',D.howto);break;case'book':page('تفاصيل الحجوزات',`<button type="button" class="btn blue wide" id="ics">أضيفوا المواعيد المحجوزة لتقويم الجوال</button><p class="hint2">ينبهكم قبل كل موعد بساعة. التوقيت يتحول تلقائي.</p>`+D.book);$('#ics').onclick=calendar;break;case'useful':page('نصايح مهمة',D.useful);break;default:vDay(8,null,true)}
