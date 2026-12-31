@@ -1,6 +1,6 @@
 'use strict';
 if(top!==self){document.documentElement.textContent='';throw new Error('framed')}
-const SALT='5d05c52cbc411066028bf299564eca17',ITER=1000000,VER='89f24fbaa6';
+const SALT='5d05c52cbc411066028bf299564eca17',ITER=1000000,VER='f82a5e023d';
 const $=(q,r=document)=>r.querySelector(q),$$=(q,r=document)=>[...r.querySelectorAll(q)];
 const h=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -267,6 +267,6 @@ $('#unlock').onsubmit=async e=>{e.preventDefault();const m=$('#msg'),btn=$('#unl
  if(!window.crypto||!crypto.subtle){m.textContent='افتحوا الرابط الآمن (https) في سفاري';return}
  btn.disabled=true;m.textContent='نفتح...';
  try{const key=await derive(code);await unlock(key);$('#code').value='';try{await idb('k','readwrite',o=>o.put(key,'key'))}catch(x){}confetti()}
- catch(err){tries++;m.textContent=err.name==='OperationError'?'الرمز غلط، تأكدوا من الكلمات والرقم':'تعذر التحميل. تأكدوا من النت وجربوا مرة ثانية';if(err.name!=='OperationError')console.error(err);await new Promise(r=>setTimeout(r,Math.min(tries,8)*600))}
+ catch(err){tries++;m.textContent=err.name==='OperationError'?'الرمز غلط':'تعذر التحميل. تأكدوا من النت وجربوا مرة ثانية';if(err.name!=='OperationError')console.error(err);await new Promise(r=>setTimeout(r,Math.min(tries,8)*600))}
  btn.disabled=false};
 (async()=>{try{const key=await idb('k','readonly',o=>o.get('key'));if(key)await unlock(key)}catch(e){if(e&&e.name==='OperationError')try{await idb('k','readwrite',o=>o.delete('key'))}catch(x){}}})();
