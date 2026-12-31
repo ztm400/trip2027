@@ -6,7 +6,7 @@
 
 ;'use strict';
 if(top!==self){document.documentElement.textContent='';throw new Error('framed')}
-const SALT='5d05c52cbc411066028bf299564eca17',ITER=1000000,VER='0dbd95cca9';
+const SALT='5d05c52cbc411066028bf299564eca17',ITER=1000000,VER='f4ff25c613';
 const $=(q,r=document)=>r.querySelector(q),$$=(q,r=document)=>[...r.querySelectorAll(q)];
 const h=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -85,10 +85,12 @@ function copy(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.r
 let AU=null,AUB=null;
 function sayLabel(b,t){(b.querySelector('span')||b).textContent=t}
 function stopSay(){if(AU){AU.pause();AU=null}if(AUB){sayLabel(AUB,'اسمعوها');AUB.style.cssText='';AUB.classList.toggle('playing',false);AUB=null}window.speechSynthesis&&speechSynthesis.cancel()}
-function speak(b){const same=AUB===b;stopSay();if(same)return;AUB=b;b.classList.add('playing');sayLabel(b,'وقفوا الصوت');
- if(b.dataset.a!=null&&URLS[+b.dataset.a]){AU=new Audio(URLS[+b.dataset.a]);AU.ontimeupdate=()=>{if(AU&&AU.duration)b.style.setProperty('--p',(100*AU.currentTime/AU.duration)+'%')};AU.onended=stopSay;AU.play().catch(()=>{stopSay();toast('ما قدرنا نشغل الصوت')});return}
- const SS=window.speechSynthesis;if(!SS){stopSay();return toast('الصوت ما يشتغل هنا')}
+function deviceSay(b){const SS=window.speechSynthesis;if(!SS){stopSay();return toast('الصوت ما يشتغل هنا')}
  const u=new SpeechSynthesisUtterance(b.dataset.say);u.lang='ar-SA';u.rate=.95;const v=SS.getVoices().find(v=>v.lang.startsWith('ar'));if(v)u.voice=v;u.onend=u.onerror=()=>{if(AUB===b)stopSay()};SS.speak(u)}
+function speak(b){const same=AUB===b;stopSay();if(same)return;AUB=b;b.classList.add('playing');sayLabel(b,'وقفوا الصوت');
+ const src=b.dataset.a!=null&&URLS[+b.dataset.a];if(!src)return deviceSay(b);
+ const au=AU=new Audio(src),fail=()=>{if(AU!==au||AUB!==b)return;AU=null;b.style.cssText='';deviceSay(b)};
+ au.ontimeupdate=()=>{if(au.duration)b.style.setProperty('--p',(100*au.currentTime/au.duration)+'%')};au.onended=stopSay;au.onerror=fail;au.play().catch(fail)}
 
 /* ---------- live weather (Open-Meteo, hotel coordinates, cached for offline) ---------- */
 const WXURL='https://api.open-meteo.com/v1/forecast?latitude=51.5146&longitude=-0.1592&current=temperature_2m,apparent_temperature,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunset&hourly=temperature_2m,precipitation_probability&timezone=Europe%2FLondon&forecast_days=16';
@@ -101,17 +103,18 @@ function wxIcon(k,n=44){const sun='<circle cx="24" cy="22" r="10" fill="#ffc93c"
  const g={sun,part:'<g transform="translate(6 -4) scale(.85)">'+sun+'</g>'+cloud,cloud,fog:cloud+'<path d="M10 43h28M14 47h22" stroke="#1d5bff" stroke-width="2.5" stroke-linecap="round"/>',rain:cloud+drops,snow:cloud+'<g fill="#1d5bff"><circle cx="18" cy="44" r="2.4"/><circle cx="27" cy="46" r="2.4"/><circle cx="35" cy="43" r="2.4"/></g>',storm:cloud+'<path d="M27 36l-7 8h6l-3 6 10-10h-6l3-4z" fill="#ffc93c"/>'};
  return `<svg viewBox="0 0 48 50" width="${n}" height="${n}" aria-hidden="true">${g[k]}</svg>`}
 function wxDay(n){if(!WX)return null;const x=WX.d.daily,i=x.time.indexOf(wxDate(n));if(i<0||x.temperature_2m_max[i]==null)return null;
- return{hi:Math.round(x.temperature_2m_max[i]),lo:Math.round(x.temperature_2m_min[i]),rain:Number(x.precipitation_probability_max[i])||0,code:x.weather_code[i],set:String(x.sunset[i]||'').slice(11).replace(/[^0-9:]/g,'')}}
-const wxTip=w=>[w.rain>=50?'خذوا مظلة وجزمة ما يدخلها الماي':'',w.lo<=2?'برد قوي، قفازات وقبعة':w.hi<=10?'البسوا طبقات وجاكيت ثقيل':'جاكيت خفيف يكفي'].filter(Boolean).join('. ');
+ return{hi:Math.round(x.temperature_2m_max[i]),lo:Math.round(x.temperature_2m_min[i]),rain:x.precipitation_probability_max[i]==null?null:Number(x.precipitation_probability_max[i]),code:x.weather_code[i],set:String(x.sunset[i]||'').slice(11).replace(/[^0-9:]/g,'')}}
+const wxTip=w=>[w.rain>=50||['rain','storm'].includes(wxKind(w.code)[1])?'خذوا مظلة وجزمة ما يدخلها الماي':'',w.lo<=2?'برد قوي، قفازات وقبعة':w.hi<=10?'البسوا طبقات وجاكيت ثقيل':'جاكيت خفيف يكفي'].filter(Boolean).join('. ');
 const wxAge=()=>{const m=Math.round((Date.now()-WX.at)/6e4);return m<2?'محدث الحين':m<60?'آخر تحديث قبل '+m+' دقيقة':m<2880?'آخر تحديث قبل '+Math.round(m/60)+' ساعة':'آخر تحديث قبل '+Math.round(m/1440)+' يوم'};
-function wxInner(d){const w=wxDay(d.n),t=now();
- if(!w)return `<div class="wxh">${wxIcon('part')}<div><b>الطقس</b><small>${wxFail?'ما وصلنا الطقس، يبي نت':WX?'توقع هذا اليوم يطلع قبله بحوالي أسبوعين':'لحظة، نجيب الطقس'}</small></div></div>${d.weather?`<p class="wxt">المعتاد: <bdi>${esc(d.weather)}</bdi></p>`:''}`;
+function wxInner(d){const t=now(),ahead=Math.round((Date.UTC(D.start[0],D.start[1]-1,d.n)-Date.UTC(t.year,t.month-1,t.day))/864e5),w=ahead<0?null:wxDay(d.n);
+ if(!w){const msg=ahead<0?'هذا اليوم خلص':ahead>15?'توقع هذا اليوم يطلع قبله بحوالي أسبوعين':wxFail?(navigator.onLine===false?'ما فيه نت، ما قدرنا نجيب الطقس':'خدمة الطقس ما ردت، نحاول بعد شوي'):WX?'ما فيه توقع لهذا اليوم الحين':'لحظة، نجيب الطقس';
+  return `<div class="wxh">${wxIcon('part')}<div><b>الطقس</b><small>${msg}</small></div></div>${ahead>=0&&d.weather?`<p class="wxt">المعتاد: <bdi>${esc(d.weather.replace(' متوقع',''))}</bdi></p>`:''}`}
  const today=inTrip(t)&&t.day===d.n,c=today&&Date.now()-WX.at<36e5&&WX.d.current,[txt,k]=wxKind(c?c.weather_code:w.code),h=WX.d.hourly,date=wxDate(d.n);
- const hours=[9,12,15,18,21].map(x=>{const i=h.time.indexOf(date+'T'+String(x).padStart(2,'0')+':00');return i<0||h.temperature_2m[i]==null?'':`<li><small>${x<12?x+' ص':x===12?'12 م':(x-12)+' م'}</small><b><bdi>${Math.round(h.temperature_2m[i])}°</bdi></b><em>${Number(h.precipitation_probability[i])||0}%</em></li>`}).join('');
+ const hours=[9,12,15,18,21].map(x=>{const i=h.time.indexOf(date+'T'+String(x).padStart(2,'0')+':00');return i<0||h.temperature_2m[i]==null?'':`<li><small>${x<12?x+' ص':x===12?'12 م':(x-12)+' م'}</small><b><bdi>${Math.round(h.temperature_2m[i])}°</bdi></b><em>${h.precipitation_probability[i]==null?'—':Number(h.precipitation_probability[i])+'%'}</em></li>`}).join('');
  return `<div class="wxh">${wxIcon(k)}<div><b>${txt}${c?` <bdi>${Math.round(c.temperature_2m)}°</bdi>`:''}</b><small>${c?`إحساسها <bdi>${Math.round(c.apparent_temperature)}°</bdi> · `:''}العظمى <bdi>${w.hi}°</bdi> · الصغرى <bdi>${w.lo}°</bdi></small></div></div>
- <ul class="wxr">${hours}</ul><p class="wxt">${wxTip(w)}. المطر <bdi>${w.rain??0}%</bdi>، الغروب <bdi>${w.set}</bdi>.</p><p class="wxm">${wxAge()} · <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a></p>`}
+ <ul class="wxr">${hours}</ul><p class="wxt">${wxTip(w)}. المطر <bdi>${w.rain==null?'—':w.rain+'%'}</bdi>، الغروب <bdi>${w.set}</bdi>.</p><p class="wxm">${wxAge()} · <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a></p>`}
 const wxBox=d=>`<section class="wxc" data-wx="${d.n}" aria-label="الطقس">${wxInner(d)}</section>`;
-const wxChip=n=>{const w=wxDay(n);return w?`<span class="wxchip">${wxIcon(wxKind(w.code)[1],18)}<bdi>${w.hi}° / ${w.lo}°</bdi></span>`:''};
+const wxChip=n=>{const t=now(),w=Date.UTC(D.start[0],D.start[1]-1,n)<Date.UTC(t.year,t.month-1,t.day)?null:wxDay(n);return w?`<span class="wxchip">${wxIcon(wxKind(w.code)[1],18)}<bdi>${w.hi}° / ${w.lo}°</bdi></span>`:''};
 function paintWx(){$$('[data-wx]').forEach(e=>e.innerHTML=wxInner(day(e.dataset.wx)))}
 function loadWx(){if(wxBusy||(WX&&Date.now()-WX.at<18e5)||Date.now()-wxFail<6e4)return;wxBusy=true;
  fetch(WXURL,{referrerPolicy:'no-referrer'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{if(!j.daily||!j.hourly)throw 0;const first=!WX;WX={at:Date.now(),d:j};wxFail=0;try{localStorage.setItem('ldnwx',JSON.stringify(WX))}catch(e){}paintWx();if(first&&location.hash.startsWith('#/days'))route(true)}).catch(()=>{wxFail=Date.now();paintWx()}).finally(()=>wxBusy=false)}
