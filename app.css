@@ -926,3 +926,13 @@ button.copy{min-height:38px;padding-inline:4px}a.gm{min-height:40px}.near a,.f a
 .mlist small{color:var(--mut)}
 .mgo{flex:none;background:var(--yel);color:#0b1f4d;border-radius:12px;padding:10px 14px;font-weight:800;text-decoration:none}
 .mapbtn{display:block;text-align:center;background:var(--yel);color:#0b1f4d;border-radius:18px;padding:18px;font-weight:800;text-decoration:none;margin-bottom:12px}
+
+.mlist li{flex-wrap:wrap}
+.phs{flex-basis:100%;display:flex;gap:8px;overflow-x:auto}
+.ph{position:relative;flex:none;border:0;padding:0;background:none;border-radius:12px;overflow:hidden;width:132px;height:96px}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph em{position:absolute;inset-inline-start:6px;bottom:6px;font-style:normal;font-size:.72rem;font-weight:700;background:var(--yel);color:#0b1f4d;border-radius:8px;padding:1px 8px}
+.pimg{display:block;width:180px;height:110px;object-fit:cover;border-radius:10px;margin-top:6px}
+#phbig{position:fixed;inset:0;z-index:2000;background:rgba(5,12,30,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;color:#fff}
+#phbig img{max-width:100%;max-height:75vh;border-radius:14px}
+#phbig button{background:var(--yel);color:#0b1f4d;border:0;border-radius:12px;padding:12px 32px;font:inherit;font-weight:800}

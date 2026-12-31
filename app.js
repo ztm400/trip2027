@@ -6,7 +6,7 @@
 
 ;'use strict';
 if(top!==self){document.documentElement.textContent='';throw new Error('framed')}
-const SALT='5d05c52cbc411066028bf299564eca17',ITER=1000000,VER='63eded0e50';
+const SALT='5d05c52cbc411066028bf299564eca17',ITER=1000000,VER='7d58083b50';
 const $=(q,r=document)=>r.querySelector(q),$$=(q,r=document)=>[...r.querySelectorAll(q)];
 const h=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -75,7 +75,8 @@ function hydrate(root){$$('img[data-i]',root).forEach(im=>{im.src=URLS[+im.datas
  $$('ul.opts',root).forEach(u=>{const k='r:'+(u.closest('[data-stop]')||{dataset:{}}).dataset.stop;
   $$(':scope>li',u).forEach(li=>{const name=li.querySelector('bdi')?.textContent||li.textContent.trim().slice(0,30);
    const b=h('button','pick');b.type='button';const paint=()=>{const on=S[k]===name;li.classList.toggle('sel',on);b.textContent=on?'اخترناه':'نختار هذا';b.setAttribute('aria-pressed',on)};
-   b.onclick=()=>{S[k]=S[k]===name?'':name;save();$$(':scope>li',u).forEach(x=>x._p&&x._p());buzz()};li._p=paint;li.appendChild(b);paint()})});
+   b.onclick=()=>{S[k]=S[k]===name?'':name;save();$$(':scope>li',u).forEach(x=>x._p&&x._p());buzz()};li._p=paint;li.appendChild(b);paint();
+   const sp=D.spots.find(x=>x.ph&&(x.n.startsWith(name)||name.startsWith(x.n)));if(sp)li.insertAdjacentHTML('beforeend',thumbs(sp))})});
  return root}
 function toast(t){const d=h('div','toast');d.textContent=t;d.setAttribute('role','status');document.body.appendChild(d);setTimeout(()=>d.remove(),2400)}
 function buzz(){try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
@@ -285,6 +286,10 @@ const KINDS={m:['وجبة','#1d5bff'],b:['فطور وقهوة','#ffc93c'],s:['ح
 const CATS=[['pz','بيتزا'],['it','إيطالي'],['bg','برقر'],['st','ستيك ومشاوي'],['sf','سمك وبحري'],['ck','دجاج وساندويتش'],['jp','ياباني'],['in','هندي'],['b','فطور وقهوة'],['s','حلا']];
 const catName=p=>(CATS.find(c=>c[0]===p.c)||[0,KINDS[p.k][0]])[1];
 const HOTELPT={lat:51.5146,lon:-0.1592};
+const thumbs=p=>p&&p.ph?`<div class="phs">${p.ph.map(([i,l])=>`<button type="button" class="ph" data-ph="${i}" data-cap="${esc(p.n+' · '+l)}"><img src="${URLS[i]}" alt="${esc(l+' '+p.n)}" loading="lazy"><em>${l}</em></button>`).join('')}</div>`:'';
+document.addEventListener('click',e=>{const big=e.target.closest('#phbig');if(big){big.remove();return}
+ const b=e.target.closest('.ph');if(!b)return;e.preventDefault();e.stopPropagation();
+ const o=document.createElement('div');o.id='phbig';o.innerHTML=`<img src="${URLS[+b.dataset.ph]}" alt=""><p dir="rtl">${esc(b.dataset.cap)}</p><button type="button">سكّر</button>`;document.body.append(o)},true);
 function vMap(){
  V().innerHTML=`<header class="top"><h1>خريطة المطاعم</h1><p id="mst">نحدد مكانكم...</p></header><div class="body">
  <div class="mchips">${[['all','الكل'],...CATS.filter(c=>D.spots.some(p=>p.c===c[0]))].map(([k,l])=>`<button type="button" data-f="${k}">${l}</button>`).join('')}</div>
@@ -298,9 +303,9 @@ function vMap(){
  const way=p=>'https://www.google.com/maps/dir/?api=1&travelmode=walking&destination='+encodeURIComponent(p.n+', '+p.a+', London');
  const far=p=>{const m=metres(ME||HOTELPT,p),t=m*1.3;return (t<950?Math.round(t/10)*10+' م':(t/1000).toFixed(1)+' كم')+' · '+Math.max(1,Math.round(t/75))+' دقيقة مشي'+(ME?'':' من الفندق')};
  const info=p=>[catName(p),p.g?'قوقل '+p.g:'',p.d.length?'يوم '+p.d.join(' و'):'',p.note].filter(Boolean).join(' · ');
- const pop=p=>`<div dir="rtl"><b><bdi>${esc(p.n)}</bdi></b><br>${esc(info(p))}<br>${esc(far(p))}<br>${ext(way(p),'الطريق مشي')}</div>`;
+ const pop=p=>`<div dir="rtl"><b><bdi>${esc(p.n)}</bdi></b><br>${esc(info(p))}<br>${esc(far(p))}<br>${ext(way(p),'الطريق مشي')}${p.ph?`<img class="pimg" src="${URLS[p.ph[0][0]]}" alt="">`:''}</div>`;
  function list(){const at=ME||HOTELPT;shown=D.spots.filter(p=>MAPF==='all'||p.c===MAPF).sort((a,b)=>metres(at,a)-metres(at,b));
-  $('#mlist').innerHTML=shown.map((p,i)=>`<li><button type="button" data-i="${i}"><i style="background:${KINDS[p.k][1]}"></i><span><b><bdi>${esc(p.n)}</bdi></b><small>${esc(far(p))}</small><small>${esc(info(p))}</small><small>${p.src==='u'?'من قايمتك':'اقتراح من الخطة'}</small></span></button>${ext(way(p),'الطريق','mgo')}</li>`).join('');
+  $('#mlist').innerHTML=shown.map((p,i)=>`<li><button type="button" data-i="${i}"><i style="background:${KINDS[p.k][1]}"></i><span><b><bdi>${esc(p.n)}</bdi></b><small>${esc(far(p))}</small><small>${esc(info(p))}</small><small>${p.src==='u'?'من قايمتك':'اقتراح من الخطة'}</small></span></button>${ext(way(p),'الطريق','mgo')}${thumbs(p)}</li>`).join('');
   $$('#mlist button').forEach(b=>b.onclick=()=>{const p=shown[+b.dataset.i];MAP.setView([p.lat,p.lon],17);marks.get(p).setPopupContent(pop(p)).openPopup();$('#fmap').scrollIntoView({block:'center',behavior:'smooth'})})}
  function pins(){layer.clearLayers();marks.clear();D.spots.filter(p=>MAPF==='all'||p.c===MAPF).forEach(p=>{const m=window.L.circleMarker([p.lat,p.lon],{radius:9,color:'#0b1f4d',weight:2,fillColor:KINDS[p.k][1],fillOpacity:1}).bindPopup('').addTo(layer);m.on('popupopen',()=>m.setPopupContent(pop(p)));marks.set(p,m)})}
  function draw(){$$('.mchips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===MAPF));pins();list()}
