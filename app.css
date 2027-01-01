@@ -948,3 +948,9 @@ button.copy{min-height:38px;padding-inline:4px}a.gm{min-height:40px}.near a,.f a
 .far{display:block;font-size:.72rem;font-weight:800;color:var(--mut);margin-top:3px}.optsh{margin:8px 0;font-weight:700}
 .wbtn{display:block;width:100%;min-height:36px;margin-top:6px;border-radius:12px;background:var(--soft);font-weight:800;font-size:.82rem}
 .wtag{display:inline-block;background:var(--yel);color:#0b1f4d;border-radius:20px;padding:1px 10px;font-size:.72rem;font-weight:800;margin-inline-end:6px}
+.fa{background:var(--card);border-radius:18px;padding:14px;margin-top:12px;border-top:5px solid var(--yel);box-shadow:0 2px 8px #0b1f4d0f}
+.fa h2{font-size:1.25rem}.fyes,.fno{font-weight:800;color:var(--blue);margin:4px 0}.fno{color:var(--red)}.night .fyes{color:var(--yel)}
+.fv{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}.fwhen{font-size:1.05rem}
+.fv dl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:8px 0}.fv dt{color:var(--mut);font-weight:800;font-size:.8rem}.fv dd{margin:0;font-weight:700;font-size:.9rem}
+.fpick{display:grid;gap:8px}.fpick button{display:flex;justify-content:space-between;gap:8px;align-items:center;min-height:48px;padding:8px 14px;background:var(--card);border:2px solid var(--blue);border-radius:16px;font-weight:800;text-align:start}.fpick small{color:var(--mut)}
+.fmeals{list-style:none;padding:0;margin:8px 0}.fmeals li{background:var(--soft);border-radius:12px;padding:8px 12px;margin-top:6px}

@@ -6,7 +6,7 @@
 
 ;'use strict';
 if(top!==self){document.documentElement.textContent='';throw new Error('framed')}
-const SALT='5d05c52cbc411066028bf299564eca17',ITER=1000000,VER='908f58660a';
+const SALT='5d05c52cbc411066028bf299564eca17',ITER=1000000,VER='9e423c51fa';
 const $=(q,r=document)=>r.querySelector(q),$$=(q,r=document)=>[...r.querySelectorAll(q)];
 const h=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -206,7 +206,7 @@ function vDay(n,tab,home){const d=day(n),t=now();tab=tab||'plan';
  html+=`<div class="daynav">${D.days.map(x=>`<a href="#/day/${x.n}" class="${x.n===d.n?'on':''}" aria-label="${esc(x.date)}"><b>${x.n}</b><small>${x.date.split(' ')[0]}</small></a>`).join('')}</div><div class="body">`;
  html+=`<div class="tabs" role="tablist">${[['plan','خطتنا'],['go','كيف نروح'],['guide','المرشد']].map(([k,l])=>`<a role="tab" aria-selected="${tab===k}" class="${tab===k?'on':''}" href="#/day/${d.n}/${k}">${l}</a>`).join('')}</div>`;
  if(tab==='plan'){const tb=todayTicketButtons(d);
-  html+=nextCard(d)+wxBox(d)+prayerStrip(d)+(tb?`<div class="tix-row">${tb}</div>`:'')+d.kind+progress(d)+timeline(d)+d.check+d.near+d.extra+`<button type="button" class="ghost" id="share">انسخوا برنامج اليوم</button>`}
+  html+=`<a class="searchbar" href="#/search">${ic('search',20)} وين بنروح؟ اكتب اسم المكان</a>`+nextCard(d)+wxBox(d)+prayerStrip(d)+(tb?`<div class="tix-row">${tb}</div>`:'')+d.kind+progress(d)+timeline(d)+d.check+d.near+d.extra+`<button type="button" class="ghost" id="share">انسخوا برنامج اليوم</button>`}
  else if(tab==='go'){html+=d.watch+`<p class="hint2">${d.trips.length} مشاوير بالترتيب. اضغطوا على أي مشوار.</p>`+d.trips.map(trip).join('')+`<a class="ghost" href="#/howto">أول مرة؟ كيف المترو والباص والدفع</a>`}
  else{html+=(d.theme?`<p class="wx">${esc(d.theme)}</p>`:'')+`<div class="plist">${d.places.map(p=>`<a href="#/place/${p.id}">${p.img!=null?`<img alt="" loading="lazy" src="${URLS[p.img]}">`:'<span class="ph0"></span>'}<div><small>${esc(p.time)}</small><b>${esc(p.title)}</b><i dir="ltr">${esc(p.en)}</i></div></a>`).join('')}</div>`+d.wear+d.events}
  html+='</div>';V().innerHTML=html;hydrate(V());wireT(V());wireDone(V(),d);
@@ -231,15 +231,74 @@ function vStop(id,tab){const[d,s]=findStop(id);if(!s)return go('#/');
 function vPlace(id){const d=D.days.find(d=>d.places.some(p=>p.id===id));if(!d)return go('#/');const s=d.stops.find(s=>s.places.includes(id)),p=d.places.find(p=>p.id===id);
  V().innerHTML=heroBox(p.img!=null?p.img:d.hero,p.time+' · '+d.date,p.title,'sm','#/day/'+d.n+'/guide')+`<div class="body">${placeBlock(p)}<a class="btn blue wide" href="#/stop/${s.id}/go">كيف نروح؟</a></div>`;hydrate(V())}
 
-function vDays(){const t=now();V().innerHTML=`<header class="top"><h1>الرحلة كلها</h1><p>${D.range}</p></header><div class="body"><a class="searchbar" href="#/search">${ic('search',20)} ابحثوا عن مكان أو مطعم</a><div class="days">${D.days.map(d=>{const n=d.stops.filter(s=>S['done:'+s.id]).length;return `<a href="#/day/${d.n}" class="${inTrip(t)&&t.day===d.n?'today':''}"><img alt="" loading="lazy" src="${URLS[d.hero]}"><div><small>${esc(d.date)} ${wxChip(d.n)}</small><b>${esc(d.title)}</b><span class="mini"><i style="width:${100*n/d.stops.length}%"></i></span></div></a>`}).join('')}</div></div>`}
+function vDays(){const t=now();V().innerHTML=`<header class="top"><h1>الرحلة كلها</h1><p>${D.range}</p></header><div class="body"><a class="searchbar" href="#/search">${ic('search',20)} وين بنروح؟ اكتب اسم المكان</a><div class="days">${D.days.map(d=>{const n=d.stops.filter(s=>S['done:'+s.id]).length;return `<a href="#/day/${d.n}" class="${inTrip(t)&&t.day===d.n?'today':''}"><img alt="" loading="lazy" src="${URLS[d.hero]}"><div><small>${esc(d.date)} ${wxChip(d.n)}</small><b>${esc(d.title)}</b><span class="mini"><i style="width:${100*n/d.stops.length}%"></i></span></div></a>`}).join('')}</div></div>`}
 
-function vSearch(){V().innerHTML=`<header class="top"><a class="back" href="#/days" aria-label="رجوع">${ic('back')}</a><h1>البحث</h1></header><div class="body"><input class="field" id="q" type="search" placeholder="مثال: قهوة، هارودز، Padella" aria-label="بحث"><div id="res" class="res"></div></div>`;
+/* ---------- "are we going there?" place finder ---------- */
+/* [label, spellings, stop ids] */
+const PLACES=[
+['مطار هيثرو','heathrow airport هيثرو المطار',['8-1','18-2']],['الفندق','marble arch hotel ماربل ارش اوتيل السكن',['8-2']],
+['محل ديزني','disney store ديزني',['8-3']],['شارع أكسفورد','oxford street اوكسفورد ستريت اكسفورد',['8-3','17-7']],
+['عين لندن','london eye لندن اي العجلة',['9-2']],['مغامرة شريك','shrek adventure شريك شرك',['9-3']],['أكواريوم لندن','sea life aquarium سي لايف اكواريوم القروش السمك',['9-4']],
+['سوق بورو','borough market بورو ماركت بروه',['9-5']],
+['الباص السياحي','big bus بيق بس الباص المكشوف الخط الاحمر',['10-2','10-3','10-6']],
+['ميدان الطرف الأغر','trafalgar square ترافلغار الطرف الاغر المتحف الوطني national gallery',['10-3']],
+['التزلج في Somerset House','somerset house ice skating سومرست هاوس التزلج سكيتنق',['10-4']],
+['كوفنت قاردن','covent garden كوفنت جاردن غاردن كوفن قاردن neals yard نيلز يارد apple market',['10-5']],
+['بيق بن والبرلمان','big ben parliament westminster بيج بن وستمنستر ساعة لندن',['10-6']],
+['قصر باكنغهام','buckingham palace بكنجهام باكنجهام قصر الملك تبديل الحرس changing the guard',['10-7','13-2']],
+['محل ليقو و M&M’s','lego m&m ليجو ليقو ام اند امز ليستر سكوير leicester square الحي الصيني chinatown',['10-8']],
+['شاشات أوترنت','outernet اوترنت الشاشات',['10-10']],
+['جسر البرج','tower bridge تاور بريدج جسر لندن',['11-2']],['برج لندن','tower of london تاور اوف لندن القلعة جواهر التاج',['11-3']],
+['كنيسة St Dunstan','st dunstan دنستان',['11-4']],['سوق ليدن هول','leadenhall market ليدنهول زقاق هاري بوتر',['11-5']],
+['سكاي قاردن','sky garden سكاي جاردن غاردن الحديقة المعلقة',['11-6']],['المتحف البريطاني','british museum بريتش ميوزيم متحف بريطانيا',['11-7']],
+['متحف تشرشل','churchill war rooms تشرشل شيرشل الحربي',['12-2']],['متحف التاريخ الطبيعي','natural history museum ناتشورال هيستوري الديناصورات الحوت',['12-3']],
+['متحف مدام توساد','madame tussauds مدام توسو تماثيل الشمع',['13-3']],['حديقة ريجنت','regents park ريجنتس بارك',['13-4']],
+['مسرحية الأسد الملك','lion king lyceum ليون كنق المسرح المسرحية',['13-6']],
+['رصيف تسعة وثلاثة أرباع','platform 9 3/4 kings cross كينقز كروس رصيف هاري بوتر',['14-2']],
+['استوديو هاري بوتر','harry potter warner bros studio tour هاري بوتر ورنر ستوديو',['14-5']],
+['محل الدببة','build a bear بيلد ا بير دبدوب الدباديب',['15-2']],['معرض بيكسار','pixar mundo بكسار ويمبلي wembley',['15-3']],
+['متحف شرلوك هولمز','sherlock holmes شارلوك بيكر ستريت baker street',['15-4']],
+['محطة الكهرباء Battersea','battersea power station باترسي باترسيا مول الكهرباء',['16-0']],
+['هارودز','harrods هارودس',['17-2']],['فورتنم وماسون','fortnum mason فورتنوم',['17-3']],['هامليز','hamleys هاملي محل الالعاب',['17-4']],
+['ليبرتي','liberty ليبرتي',['17-5']],['شارع كارنابي','carnaby street كارنبي',['17-6']],['سلفردجز','selfridges سيلفريدجز سلفريدج',['17-8']]];
+const SPOTAR=[["Smoky","سموكي بويز"],["SeaShell","سي شل الصدفة"],["Alley","الي كاتس"],["Mayfair Chippy","مايفير تشيبي"],["Berenjak","برنجك برنجاك"],["JUNK","جنك"],["Homeslice","هوم سلايس"],["Carmy","كارمي كارميز"],["Ria","ريا رياز"],["Supernova","سوبرنوفا سوبر نوفا"],["Crunch","كرنش"],["Burger & Lobster","برجر اند لوبستر"],["Crisp","كرسب كريسب"],["Gymkhana","جيمخانا"],["Lurra","لورا"],["Rock and Sole","روك اند سول"],["Poppies","بوبيز"],["Sunday in","صنداي ان بروكلين"],["Popina","بوبينا"],["WatchHouse","واتش هاوس"],["Special Guests","سبيشل قيستس"],["oma ","اوما"],["GAIL","قيلز جيلز"],["Ergon","ارقون"],["Fuwa","فوا فوا"],["Chin Chin","تشن تشن"],["Puffy","بافي كوكيز"],["Golden Hind","قولدن هايند"],["MEATliquor","ميت ليكر"],["Delaunay","ديلوني"],["Daisy","ديزي قرين"],["Padella","بادلا باديلا"],["Granger","قرينجر"],["Circolo","شيركولو سيركولو بوبولاري"],["Duck","دك اند وافل"],["Ivy","ذا ايفي"],["Ave Mario","افي ماريو"],["Riding House","رايدنق هاوس"],["Fischer","فيشرز"],["Dave","ديفز هوت تشكن"],["Breakfast Club","بريكفست كلوب"],["Regency","ريجنسي كافيه"],["Michele","ميشيل دا ميكيلي"],["Wolseley","ولسلي"],["Chotto","تشوتو ماتي"],["Apple Butter","ابل بتر"]];
+const fz=t=>String(t||'').toLowerCase().replace(/[\u064B-\u0652\u0640’']/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[قغ]/g,'ج').replace(/[پ]/g,'ب').replace(/ڤ/g,'ف').replace(/(^|\s)ال/g,'$1').replace(/[^\u0621-\u064Aa-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+const bare=w=>w.replace(/[اويaeiou]/g,'').replace(/(.)\1+/g,'$1');
+function lev(a,b){let p=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]}
+const sim=(a,b)=>1-lev(a,b)/Math.max(a.length,b.length,1);
+function wordScore(q,w){if(q===w)return 1;if(q.length>=3&&w.startsWith(q))return .92;const s=sim(q,w),x=bare(q),y=bare(w);return Math.max(s,x.length>=2&&x===y?.86:0,x.length>=3&&y.length>=3?sim(x,y)*.9:0)}
+function fzScore(query,label,names){const q=fz(query);if(q.replace(/ /g,'').length<2)return 0;const L=fz(label),all=L+' '+fz(names),words=all.split(' ');
+ if(L===q)return 1.05;if(q.length>=3&&(' '+all).includes(' '+q))return 1;
+ const ws=q.split(' ').map(a=>Math.max(...words.map(w=>wordScore(a,w))));let s=ws.reduce((a,b)=>a+b,0)/ws.length;
+ const joined=q.replace(/ /g,'');if(joined.length>=5&&all.replace(/ /g,'').includes(joined))s=Math.max(s,.95);return s}
+function findPlaces(q){const list=PLACES.map(([label,names,ids])=>({label,ids,score:fzScore(q,label,names)}));
+ (D.spots||[]).forEach(x=>list.push({label:x.n,spot:x,score:fzScore(q,x.n,x.a+' '+(SPOTAR.find(([k])=>x.n.includes(k))||['',''])[1])}));
+ const hit=list.filter(x=>x.score>=.72).sort((a,b)=>b.score-a.score);return hit.length?hit.filter(x=>x.score>=hit[0].score-.14).slice(0,6):[]}
+const dayOfStop=id=>day(id.split('-')[0]);
+function visitCard(id){const d=dayOfStop(id),i=d?d.stops.findIndex(s=>s.id===id):-1;if(i<0)return'';const s=d.stops[i],prev=d.stops[i-1],tr=s.trips.length?d.trips[s.trips[0]]:null,meal=s.kind==='food';
+ const p=d.places.find(p=>s.places.includes(p.id)),hook=p?(h('div',null,p.body).querySelector('.hook')||{}).textContent:'';
+ return `<div class="fv"><p class="fwhen"><b>${esc(d.date)}</b> · <bdi>${esc(s.time)}</bdi></p>
+ <dl><dt>وش في الجدول</dt><dd>${esc(s.title)}${s.kind==='book'?' (محجوز)':meal?' (خيار أكل، مو ثابت)':''}</dd>
+ ${prev?`<dt>نجيه من</dt><dd>${esc(prev.title)}</dd>`:''}${tr&&tr.sub?`<dt>كيف</dt><dd>${esc(tr.sub)}</dd>`:''}${hook?`<dt>وش فيه</dt><dd>${esc(hook)}</dd>`:''}</dl>
+ <div class="row"><a class="btn" href="#/stop/${id}/go">الطريق بالتفصيل</a><a class="btn alt" href="#/stop/${id}">تفاصيل الزيارة</a></div></div>`}
+function mealsFor(x){const out=[];D.days.forEach(d=>d.stops.forEach(s=>{if(s.kind!=='food'&&s.id!=='18-0')return;const box=h('div',null,s.body),u=box.querySelector('ul.opts');if(!u)return;const w=h('div');w.dataset.stop=s.id;w.appendChild(u);fillNear(u);
+ if([...u.querySelectorAll('li > bdi:first-of-type, li bdi:first-of-type')].some(b=>x.n.startsWith(b.textContent)||b.textContent.startsWith(x.n)))out.push([d,s])}));return out}
+function answer(m){if(m.spot){const x=m.spot,meals=mealsFor(x),went=S[wentKey(x.n)];
+  return `<article class="fa"><h2><bdi>${esc(x.n)}</bdi></h2><p class="fyes">${went?'رحتوه من قبل':meals.length?'مو موعد ثابت، هو من خياراتكم في الأكل':'في قايمة مطاعمنا، ومو مربوط بوجبة'}</p><p><bdi>${esc(x.a)}</bdi>${x.note?' · '+esc(x.note):''}</p>
+  ${meals.length?`<ul class="fmeals">${meals.slice(0,6).map(([d,s])=>`<li><a href="#/stop/${s.id}/plan"><b>${esc(d.date)}</b> · <bdi>${esc(s.time)}</bdi></a></li>`).join('')}</ul>`:''}<div class="row">${ext(gmap(x.n+', '+x.a+', London'),'الخريطة','btn blue')}</div></article>`}
+ return `<article class="fa"><h2>${esc(m.label)}</h2><p class="fyes">إيه، بنروحه</p>${m.ids.map(visitCard).join('')}</article>`}
+function vSearch(){V().innerHTML=`<header class="top"><a class="back" href="#/days" aria-label="رجوع">${ic('back')}</a><h1>وين بنروح؟</h1></header><div class="body"><input class="field" id="q" type="search" enterkeyhint="search" placeholder="اكتب اسم المكان، مثل: كوفنت قاردن" aria-label="اسم المكان"><div id="ans" aria-live="polite"></div><div id="res" class="res"></div></div>`;
  const strip=s=>{const e=h('div',null,s);$$('svg',e).forEach(x=>x.remove());return e.textContent};
- const idx=[];D.days.forEach(d=>{d.stops.forEach(s=>idx.push([s.title,d.date+' · '+s.time,'#/stop/'+s.id+'/plan',s.title+' '+strip(s.body)]));d.places.forEach(p=>idx.push([p.title,'المرشد · '+d.date,'#/place/'+p.id,p.title+' '+p.en+' '+strip(p.body)]));d.trips.forEach(tr=>idx.push([tr.title,'الطريق · '+d.date,'#/day/'+d.n+'/go',tr.title+' '+strip(tr.body)]))});
- const q=$('#q');q.oninput=()=>{const v=norm(q.value);S.q=q.value;const r=$('#res');if(v.length<2){r.innerHTML='';return}
-  const hit=idx.filter(x=>norm(x[3]).includes(v)).sort((a,b)=>norm(b[0]).includes(v)-norm(a[0]).includes(v)).slice(0,25);
-  r.innerHTML=hit.map(x=>`<a href="${x[2]}"><b>${esc(x[0])}</b><small>${esc(x[1])}</small></a>`).join('')||'<p class="empty">ما لقينا شي، جربوا كلمة ثانية.</p>'};
- if(S.q){q.value=S.q;q.oninput()}}
+ const idx=[];D.days.forEach(d=>{d.stops.forEach(s=>idx.push([s.title,d.date+' · '+s.time,'#/stop/'+s.id+'/plan',s.title+' '+strip(s.body)]));d.places.forEach(p=>idx.push([p.title,'المرشد · '+d.date,'#/place/'+p.id,p.title+' '+p.en+' '+strip(p.body)]))});
+ const q=$('#q'),ans=$('#ans'),res=$('#res');let t=0;
+ const run=()=>{const v=q.value.trim();S.q=v;ans.innerHTML='';res.innerHTML='';if(fz(v).length<2)return;const hit=findPlaces(v);
+  const show=m=>{ans.innerHTML=(hit.length>1?`<button type="button" class="ghost" id="fback">خيارات ثانية</button>`:'')+answer(m);const b=$('#fback');if(b)b.onclick=pick};
+  const pick=()=>{ans.innerHTML=`<p class="hint2">قصدك أي واحد؟</p><div class="fpick">${hit.map((m,i)=>`<button type="button" data-i="${i}"><bdi>${esc(m.label)}</bdi><small>${m.spot?'مطعم أو قهوة':'في الجدول'}</small></button>`).join('')}</div>`;$$('[data-i]',ans).forEach(b=>b.onclick=()=>show(hit[+b.dataset.i]))};
+  if(hit.length===1)return show(hit[0]);if(hit.length)return pick();
+  const n=norm(v),also=idx.filter(x=>norm(x[3]).includes(n)).slice(0,8);
+  ans.innerHTML=`<article class="fa"><h2>${esc(v)}</h2><p class="fno">ما هو محطة في جدولنا ولا في مطاعمنا</p><div class="row">${ext(gmap(v+' London'),'دوّره في الخريطة','btn blue')}</div></article>`;
+  if(also.length)res.innerHTML='<p class="hint2">بس جاء ذكره هنا:</p>'+also.map(x=>`<a href="${x[2]}"><b>${esc(x[0])}</b><small>${esc(x[1])}</small></a>`).join('')};
+ q.oninput=()=>{clearTimeout(t);t=setTimeout(run,180)};if(S.q){q.value=S.q;run()}}
 
 function vTickets(){const mode=S.tmode||'person';
  let html=`<header class="top"><h1>التذاكر</h1><p>كلها محفوظة وتفتح بدون نت</p></header><div class="body"><div class="tabs"><button type="button" class="${mode==='person'?'on':''}" data-m="person">بالأسماء</button><button type="button" class="${mode==='event'?'on':''}" data-m="event">بالأماكن</button></div>`;
