@@ -954,3 +954,5 @@ button.copy{min-height:38px;padding-inline:4px}a.gm{min-height:40px}.near a,.f a
 .fv dl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:8px 0}.fv dt{color:var(--mut);font-weight:800;font-size:.8rem}.fv dd{margin:0;font-weight:700;font-size:.9rem}
 .fpick{display:grid;gap:8px}.fpick button{display:flex;justify-content:space-between;gap:8px;align-items:center;min-height:48px;padding:8px 14px;background:var(--card);border:2px solid var(--blue);border-radius:16px;font-weight:800;text-align:start}.fpick small{color:var(--mut)}
 .fmeals{list-style:none;padding:0;margin:8px 0}.fmeals li{background:var(--soft);border-radius:12px;padding:8px 12px;margin-top:6px}
+.fimg{display:block;width:100%;height:190px;object-fit:cover;border-radius:14px;margin:0 0 8px}
+.fpick button{justify-content:flex-start}.fpick small{margin-inline-start:auto}.fthumb{width:56px;height:56px;object-fit:cover;border-radius:12px;flex:none}

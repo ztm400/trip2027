@@ -6,7 +6,7 @@
 
 ;'use strict';
 if(top!==self){document.documentElement.textContent='';throw new Error('framed')}
-const SALT='5d05c52cbc411066028bf299564eca17',ITER=1000000,VER='9e423c51fa';
+const SALT='5d05c52cbc411066028bf299564eca17',ITER=1000000,VER='5531032e99';
 const $=(q,r=document)=>r.querySelector(q),$$=(q,r=document)=>[...r.querySelectorAll(q)];
 const h=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -275,16 +275,19 @@ function findPlaces(q){const list=PLACES.map(([label,names,ids])=>({label,ids,sc
  (D.spots||[]).forEach(x=>list.push({label:x.n,spot:x,score:fzScore(q,x.n,x.a+' '+(SPOTAR.find(([k])=>x.n.includes(k))||['',''])[1])}));
  const hit=list.filter(x=>x.score>=.72).sort((a,b)=>b.score-a.score);return hit.length?hit.filter(x=>x.score>=hit[0].score-.14).slice(0,6):[]}
 const dayOfStop=id=>day(id.split('-')[0]);
+const placeOf=id=>{const d=dayOfStop(id),s=d&&d.stops.find(s=>s.id===id);return s&&d.places.find(p=>s.places.includes(p.id))};
+const matchImg=m=>{if(m.spot)return m.spot.ph?m.spot.ph[0][0]:null;for(const id of m.ids){const p=placeOf(id);if(p&&p.img!=null)return p.img}return null};
+const fpic=(i,alt,cls)=>i!=null&&URLS[i]?`<img class="${cls}" src="${URLS[i]}" alt="${esc(alt)}">`:'';
 function visitCard(id){const d=dayOfStop(id),i=d?d.stops.findIndex(s=>s.id===id):-1;if(i<0)return'';const s=d.stops[i],prev=d.stops[i-1],tr=s.trips.length?d.trips[s.trips[0]]:null,meal=s.kind==='food';
  const p=d.places.find(p=>s.places.includes(p.id)),hook=p?(h('div',null,p.body).querySelector('.hook')||{}).textContent:'';
- return `<div class="fv"><p class="fwhen"><b>${esc(d.date)}</b> · <bdi>${esc(s.time)}</bdi></p>
+ return `<div class="fv">${fpic(p&&p.img,p?p.title:'','fimg')}<p class="fwhen"><b>${esc(d.date)}</b> · <bdi>${esc(s.time)}</bdi></p>
  <dl><dt>وش في الجدول</dt><dd>${esc(s.title)}${s.kind==='book'?' (محجوز)':meal?' (خيار أكل، مو ثابت)':''}</dd>
  ${prev?`<dt>نجيه من</dt><dd>${esc(prev.title)}</dd>`:''}${tr&&tr.sub?`<dt>كيف</dt><dd>${esc(tr.sub)}</dd>`:''}${hook?`<dt>وش فيه</dt><dd>${esc(hook)}</dd>`:''}</dl>
  <div class="row"><a class="btn" href="#/stop/${id}/go">الطريق بالتفصيل</a><a class="btn alt" href="#/stop/${id}">تفاصيل الزيارة</a></div></div>`}
 function mealsFor(x){const out=[];D.days.forEach(d=>d.stops.forEach(s=>{if(s.kind!=='food'&&s.id!=='18-0')return;const box=h('div',null,s.body),u=box.querySelector('ul.opts');if(!u)return;const w=h('div');w.dataset.stop=s.id;w.appendChild(u);fillNear(u);
  if([...u.querySelectorAll('li > bdi:first-of-type, li bdi:first-of-type')].some(b=>x.n.startsWith(b.textContent)||b.textContent.startsWith(x.n)))out.push([d,s])}));return out}
 function answer(m){if(m.spot){const x=m.spot,meals=mealsFor(x),went=S[wentKey(x.n)];
-  return `<article class="fa"><h2><bdi>${esc(x.n)}</bdi></h2><p class="fyes">${went?'رحتوه من قبل':meals.length?'مو موعد ثابت، هو من خياراتكم في الأكل':'في قايمة مطاعمنا، ومو مربوط بوجبة'}</p><p><bdi>${esc(x.a)}</bdi>${x.note?' · '+esc(x.note):''}</p>
+  return `<article class="fa"><h2><bdi>${esc(x.n)}</bdi></h2><p class="fyes">${went?'رحتوه من قبل':meals.length?'مو موعد ثابت، هو من خياراتكم في الأكل':'في قايمة مطاعمنا، ومو مربوط بوجبة'}</p>${fpic(matchImg(m),x.n,'fimg')}<p><bdi>${esc(x.a)}</bdi>${x.note?' · '+esc(x.note):''}</p>
   ${meals.length?`<ul class="fmeals">${meals.slice(0,6).map(([d,s])=>`<li><a href="#/stop/${s.id}/plan"><b>${esc(d.date)}</b> · <bdi>${esc(s.time)}</bdi></a></li>`).join('')}</ul>`:''}<div class="row">${ext(gmap(x.n+', '+x.a+', London'),'الخريطة','btn blue')}</div></article>`}
  return `<article class="fa"><h2>${esc(m.label)}</h2><p class="fyes">إيه، بنروحه</p>${m.ids.map(visitCard).join('')}</article>`}
 function vSearch(){V().innerHTML=`<header class="top"><a class="back" href="#/days" aria-label="رجوع">${ic('back')}</a><h1>وين بنروح؟</h1></header><div class="body"><input class="field" id="q" type="search" enterkeyhint="search" placeholder="اكتب اسم المكان، مثل: كوفنت قاردن" aria-label="اسم المكان"><div id="ans" aria-live="polite"></div><div id="res" class="res"></div></div>`;
@@ -293,7 +296,7 @@ function vSearch(){V().innerHTML=`<header class="top"><a class="back" href="#/da
  const q=$('#q'),ans=$('#ans'),res=$('#res');let t=0;
  const run=()=>{const v=q.value.trim();S.q=v;ans.innerHTML='';res.innerHTML='';if(fz(v).length<2)return;const hit=findPlaces(v);
   const show=m=>{ans.innerHTML=(hit.length>1?`<button type="button" class="ghost" id="fback">خيارات ثانية</button>`:'')+answer(m);const b=$('#fback');if(b)b.onclick=pick};
-  const pick=()=>{ans.innerHTML=`<p class="hint2">قصدك أي واحد؟</p><div class="fpick">${hit.map((m,i)=>`<button type="button" data-i="${i}"><bdi>${esc(m.label)}</bdi><small>${m.spot?'مطعم أو قهوة':'في الجدول'}</small></button>`).join('')}</div>`;$$('[data-i]',ans).forEach(b=>b.onclick=()=>show(hit[+b.dataset.i]))};
+  const pick=()=>{ans.innerHTML=`<p class="hint2">قصدك أي واحد؟</p><div class="fpick">${hit.map((m,i)=>`<button type="button" data-i="${i}">${fpic(matchImg(m),'','fthumb')}<bdi>${esc(m.label)}</bdi><small>${m.spot?'مطعم أو قهوة':'في الجدول'}</small></button>`).join('')}</div>`;$$('[data-i]',ans).forEach(b=>b.onclick=()=>show(hit[+b.dataset.i]))};
   if(hit.length===1)return show(hit[0]);if(hit.length)return pick();
   const n=norm(v),also=idx.filter(x=>norm(x[3]).includes(n)).slice(0,8);
   ans.innerHTML=`<article class="fa"><h2>${esc(v)}</h2><p class="fno">ما هو محطة في جدولنا ولا في مطاعمنا</p><div class="row">${ext(gmap(v+' London'),'دوّره في الخريطة','btn blue')}</div></article>`;
