@@ -6,7 +6,7 @@
 
 ;'use strict';
 if(top!==self){document.documentElement.textContent='';throw new Error('framed')}
-const SALT='5d05c52cbc411066028bf299564eca17',ITER=1000000,VER='825b4d97d8';
+const SALT='5d05c52cbc411066028bf299564eca17',ITER=1000000,VER='25781f7cac';
 const $=(q,r=document)=>r.querySelector(q),$$=(q,r=document)=>[...r.querySelectorAll(q)];
 const h=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -72,12 +72,24 @@ function hydrate(root){$$('img[data-i]',root).forEach(im=>{im.src=URLS[+im.datas
  $$('textarea',root).forEach(t=>{const k='n:'+(t.dataset.note||'');t.value=S[k]||'';t.oninput=()=>{S[k]=t.value;save()};t.setAttribute('aria-label','ملاحظاتكم')});
  $$('.say[data-say]',root).forEach(b=>b.onclick=()=>speak(b));
  $$('button.copy',root).forEach(b=>b.onclick=()=>copy(b.dataset.c));
- $$('ul.opts',root).forEach(u=>{const k='r:'+(u.closest('[data-stop]')||{dataset:{}}).dataset.stop;
+ $$('ul.opts',root).forEach(u=>{fillNear(u);const k='r:'+(u.closest('[data-stop]')||{dataset:{}}).dataset.stop;
   $$(':scope>li',u).forEach(li=>{const name=li.querySelector('bdi')?.textContent||li.textContent.trim().slice(0,30);
    const b=h('button','pick');b.type='button';const paint=()=>{const on=S[k]===name;li.classList.toggle('sel',on);b.textContent=on?'اخترناه':'نختار هذا';b.setAttribute('aria-pressed',on)};
    b.onclick=()=>{S[k]=S[k]===name?'':name;save();$$(':scope>li',u).forEach(x=>x._p&&x._p());buzz()};li._p=paint;li.appendChild(b);paint();
    const sp=D.spots.find(x=>x.ph&&(x.n.startsWith(name)||name.startsWith(x.n)));if(sp)li.insertAdjacentHTML('beforeend',thumbs(sp))})});
  return root}
+/* meal options near where the family will be at that meal; they pick, nothing is preselected */
+const MEALHOTEL=[51.5146,-0.1592,'الفندق'];
+const ANCH={'8-4':[51.5147,-0.1450,'شارع أكسفورد'],'9-1':MEALHOTEL,'9-5':[51.5019,-0.1195,'County Hall'],'10-1':MEALHOTEL,'10-9':[51.5111,-0.1312,'Leicester Square'],'11-1':MEALHOTEL,'11-8':[51.5194,-0.1270,'المتحف البريطاني'],'12-1':MEALHOTEL,'12-4':[51.4967,-0.1764,'متحف التاريخ الطبيعي'],'13-1':MEALHOTEL,'13-5':[51.5115,-0.1200,'مسرح الأسد الملك'],'14-1':MEALHOTEL,'14-6':[51.5282,-0.1337,'محطة Euston'],'15-1':MEALHOTEL,'15-5':[51.5237,-0.1585,'متحف شرلوك'],'17-1':MEALHOTEL,'17-9':[51.5144,-0.1527,'Selfridges'],'18-0':MEALHOTEL};
+const distM=(a,b,c,d)=>{const r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)*r/2),y=(c-a)*r;return Math.hypot(x,y)*6371000};
+function fillNear(u){const id=(u.closest('[data-stop]')||{dataset:{}}).dataset.stop,a=ANCH[id];if(!a||!D.spots||u.dataset.near)return;u.dataset.near=1;
+ const kind=/-1$|^18-0$/.test(id)?'b':'m',dist=x=>distM(a[0],a[1],x.lat,x.lon),find=n=>D.spots.find(x=>x.n.startsWith(n)||n.startsWith(x.n));
+ const rows=$$(':scope>li',u).map(li=>{const sp=find(li.querySelector('bdi')?.textContent||'');return{html:li.innerHTML,sp,d:sp?dist(sp):1e9}}),have=new Set(rows.map(r=>r.sp));
+ const all=D.spots.filter(x=>x.k===kind).map(x=>({x,d:dist(x)})).sort((p,q)=>p.d-q.d);
+ all.filter((r,i)=>(i<6||r.d<=900)&&i<10&&!have.has(r.x)).forEach(({x,d})=>rows.push({sp:x,d,html:`<bdi>${esc(x.n)}</bdi> <small><bdi>${esc(x.a)}</bdi>${x.note?' · '+esc(x.note):''}${x.g?' · قوقل '+x.g:''}<br>${ext(gmap(x.n+', '+x.a+', London'),'الخريطة')}</small>`}));
+ rows.sort((p,q)=>p.d-q.d);
+ u.innerHTML=rows.map(r=>{const m=Math.round(r.d*1.3/80);return `<li>${r.html}${r.sp?`<span class="far">${m<=25?'حوالي '+Math.max(1,m)+' دقيقة مشي':'بعيد '+(r.d/1000).toFixed(1)+' كم، خذوا مواصلات'} · ${r.sp.src==='u'?'من قايمتكم':'من اقتراحنا'}</span>`:''}</li>`}).join('');
+ u.insertAdjacentHTML('beforebegin',`<p class="optsh">القريب من <b>${esc(a[2])}</b>، والاختيار لكم.</p>`)}
 function toast(t){const d=h('div','toast');d.textContent=t;d.setAttribute('role','status');document.body.appendChild(d);setTimeout(()=>d.remove(),2400)}
 function buzz(){try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
 function copy(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('انتسخ'),()=>toast(t))}
