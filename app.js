@@ -6,7 +6,7 @@
 
 ;'use strict';
 if(top!==self){document.documentElement.textContent='';throw new Error('framed')}
-const SALT='5d05c52cbc411066028bf299564eca17',ITER=1000000,VER='5531032e99';
+const SALT='5d05c52cbc411066028bf299564eca17',ITER=1000000,VER='35b0ef09a4';
 const $=(q,r=document)=>r.querySelector(q),$$=(q,r=document)=>[...r.querySelectorAll(q)];
 const h=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -320,8 +320,9 @@ async function mine(){const box=$('#mine');if(!box)return;try{const keys=await i
  $('.see',d).onclick=()=>viewer(vals.map((v,j)=>({src:URL.createObjectURL(v),cap:'ملف '+(j+1)})),i);const del=$('.del',d);del.onclick=async()=>{if(!del.dataset.s){del.dataset.s=1;del.textContent='متأكدين؟';return}await idb('f','readwrite',o=>o.delete(keys[i]));mine()};box.appendChild(d)})}catch(e){}}
 
 function vNear(){const t=now(),d=day(inTrip(t)?t.day:8),s=nextStop(d,t);
- const items=[['حمامات','public toilets'],['مسجد','mosque'],['قهوة','coffee'],['أكل حلال','halal food'],['سوبرماركت','supermarket'],['صيدلية','pharmacy'],['صراف','ATM'],['محطة مترو','underground station'],['مستشفى','hospital A&E']];
- V().innerHTML=`<header class="top"><h1>قريب مني</h1><p>تفتح في خرائط قوقل وتحتاج نت</p></header><div class="body"><a class="mapbtn" href="#/map">خريطة مطاعمنا وكوفيهاتنا</a><a class="hotelgo" href="${esc(goHotel)}" target="_blank" rel="noopener noreferrer">${ic('home',30)}<span><b>رجعونا للفندق</b><small>بالمواصلات من مكانكم الحين</small></span></a><div class="tiles">${items.map(([a,q])=>ext(gmap(q+' near me'),`<span>${ic('pin',26)}</span>${a}`)).join('')}</div>
+ const eat=[['بيتزا','pizza restaurants'],['برقر','burger restaurants'],['قهوة مختصة','specialty coffee'],['مخبز','bakery'],['حلا','dessert shop'],['كوكيز','cookie shop']],items=[['حمامات','public toilets'],['مسجد','mosque'],['سوبرماركت','supermarket'],['صيدلية','pharmacy'],['صراف','ATM'],['محطة مترو','underground station'],['مستشفى','hospital A&E']];
+ V().innerHTML=`<header class="top"><h1>قريب مني</h1><p>تفتح في خرائط قوقل وتحتاج نت</p></header><div class="body"><a class="mapbtn" href="#/map">خريطة مطاعمنا وكوفيهاتنا</a><a class="hotelgo" href="${esc(goHotel)}" target="_blank" rel="noopener noreferrer">${ic('home',30)}<span><b>رجعونا للفندق</b><small>بالمواصلات من مكانكم الحين</small></span></a><h3 class="sec">أكل وقهوة</h3><div class="tiles">${eat.map(([a,q])=>ext(gmap(q+' near me'),`<span>${ic('pin',26)}</span>${a}`)).join('')}</div>
+ <h3 class="sec">خدمات</h3><div class="tiles">${items.map(([a,q])=>ext(gmap(q+' near me'),`<span>${ic('pin',26)}</span>${a}`)).join('')}</div>
  <h3 class="sec">مباشر من المصدر</h3><div class="row">${ext('https://www.bbc.com/weather/2643743','الطقس الحين','btn alt')}${ext('https://tfl.gov.uk/tube-dlr-overground/status/','أعطال المترو','btn alt')}${ext('https://tfl.gov.uk/plan-a-journey/','مخطط الرحلة','btn alt')}</div>
  <h3 class="sec">فندقنا</h3><div class="box"><p dir="ltr">${esc(HOTEL)}</p><p class="hint2">${D.hotel.note}</p><div class="row">${ext(gmap(HOTEL),'على الخريطة','btn alt')}<a class="btn" href="tel:${D.hotel.tel}">اتصلوا</a></div></div>
  ${s?`<h3 class="sec">جنب محطتكم الجاية: ${esc(s.title)}</h3><div class="row">${ext(gmap('toilets near '+s.title+' London'),'حمام','btn alt')}${ext(gmap('coffee near '+s.title+' London'),'قهوة','btn alt')}${ext(gmap('mosque near '+s.title+' London'),'مسجد','btn alt')}</div>`:''}</div>`}
