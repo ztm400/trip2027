@@ -946,3 +946,5 @@ button.copy{min-height:38px;padding-inline:4px}a.gm{min-height:40px}.near a,.f a
 .say.playing{background:linear-gradient(to left,var(--blue) var(--p,0%),var(--navy) var(--p,0%))}
 .wxup{font-weight:800;color:var(--ink);text-decoration:underline;padding:6px 8px;min-height:32px}
 .far{display:block;font-size:.72rem;font-weight:800;color:var(--mut);margin-top:3px}.optsh{margin:8px 0;font-weight:700}
+.wbtn{display:block;width:100%;min-height:36px;margin-top:6px;border-radius:12px;background:var(--soft);font-weight:800;font-size:.82rem}
+.wtag{display:inline-block;background:var(--yel);color:#0b1f4d;border-radius:20px;padding:1px 10px;font-size:.72rem;font-weight:800;margin-inline-end:6px}

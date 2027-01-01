@@ -6,7 +6,7 @@
 
 ;'use strict';
 if(top!==self){document.documentElement.textContent='';throw new Error('framed')}
-const SALT='5d05c52cbc411066028bf299564eca17',ITER=1000000,VER='25781f7cac';
+const SALT='5d05c52cbc411066028bf299564eca17',ITER=1000000,VER='908f58660a';
 const $=(q,r=document)=>r.querySelector(q),$$=(q,r=document)=>[...r.querySelectorAll(q)];
 const h=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -76,7 +76,7 @@ function hydrate(root){$$('img[data-i]',root).forEach(im=>{im.src=URLS[+im.datas
   $$(':scope>li',u).forEach(li=>{const name=li.querySelector('bdi')?.textContent||li.textContent.trim().slice(0,30);
    const b=h('button','pick');b.type='button';const paint=()=>{const on=S[k]===name;li.classList.toggle('sel',on);b.textContent=on?'اخترناه':'نختار هذا';b.setAttribute('aria-pressed',on)};
    b.onclick=()=>{S[k]=S[k]===name?'':name;save();$$(':scope>li',u).forEach(x=>x._p&&x._p());buzz()};li._p=paint;li.appendChild(b);paint();
-   const sp=D.spots.find(x=>x.ph&&(x.n.startsWith(name)||name.startsWith(x.n)));if(sp)li.insertAdjacentHTML('beforeend',thumbs(sp))})});
+   const sp=D.spots.find(x=>x.ph&&(x.n.startsWith(name)||name.startsWith(x.n)));if(sp)li.insertAdjacentHTML('beforeend',thumbs(sp));wentBtn(li,name)});$$(':scope>li.went',u).forEach(li=>u.appendChild(li))});
  return root}
 /* meal options near where the family will be at that meal; they pick, nothing is preselected */
 const MEALHOTEL=[51.5146,-0.1592,'الفندق'];
@@ -90,6 +90,11 @@ function fillNear(u){const id=(u.closest('[data-stop]')||{dataset:{}}).dataset.s
  rows.sort((p,q)=>p.d-q.d);
  u.innerHTML=rows.map(r=>{const m=Math.round(r.d*1.3/80);return `<li>${r.html}${r.sp?`<span class="far">${m<=25?'حوالي '+Math.max(1,m)+' دقيقة مشي':'بعيد '+(r.d/1000).toFixed(1)+' كم، خذوا مواصلات'} · ${r.sp.src==='u'?'من قايمتكم':'من اقتراحنا'}</span>`:''}</li>`}).join('');
  u.insertAdjacentHTML('beforebegin',`<p class="optsh">القريب من <b>${esc(a[2])}</b>، والاختيار لكم.</p>`)}
+/* "we went there": remembered per restaurant, shown at every meal, listed after the new ones */
+const wentKey=n=>'went:'+((D.spots||[]).find(x=>x.n.startsWith(n)||n.startsWith(x.n))?.n||n);
+function wentBtn(li,name){const k=wentKey(name),on=!!S[k];li.classList.toggle('went',on);if(on)li.insertAdjacentHTML('afterbegin','<span class="wtag">رحتوه</span>');
+ const b=h('button','wbtn');b.type='button';b.textContent=on?'ما رحناه':'رحنا';b.setAttribute('aria-pressed',on);
+ b.onclick=()=>{S[k]=!S[k];save();buzz();toast(S[k]?'سجلنا إنكم رحتوه':'شلنا العلامة');const y=scrollY;route(true);scrollTo(0,y)};li.appendChild(b)}
 function toast(t){const d=h('div','toast');d.textContent=t;d.setAttribute('role','status');document.body.appendChild(d);setTimeout(()=>d.remove(),2400)}
 function buzz(){try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
 function copy(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('انتسخ'),()=>toast(t))}
